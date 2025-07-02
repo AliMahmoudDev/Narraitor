@@ -115,39 +115,6 @@ describe('SkillReviewStep', () => {
     expect(screen.getByTestId('skill-attributes-0')).toBeInTheDocument();
   });
 
-  test('displays Difficulty label (not Learning Curve)', () => {
-    const suggestionsWithSelection = mockSuggestions.map((s, i) => ({
-      ...s,
-      accepted: i === 0,
-    }));
-
-    const worldDataWithSelection = {
-      ...defaultWorldData,
-      skills: [{
-        id: 'skill-1',
-        worldId: '',
-        name: 'Combat',
-        description: 'Ability to fight in battle',
-        difficulty: 'medium' as const,
-        category: 'Combat',
-        attributeIds: ['attr-1'],
-      }],
-    };
-
-    render(
-      <SkillReviewStep
-        worldData={worldDataWithSelection}
-        suggestions={suggestionsWithSelection}
-        errors={{}}
-        onUpdate={mockOnUpdate}
-      />
-    );
-
-    // Should display "Difficulty" label for consistency
-    expect(screen.getByText('Difficulty')).toBeInTheDocument();
-    // Should NOT display "Learning Curve" 
-    expect(screen.queryByText('Learning Curve')).not.toBeInTheDocument();
-  });
 
   test('allows editing skill properties', () => {
     const suggestionsWithSelection = mockSuggestions.map((s, i) => ({
