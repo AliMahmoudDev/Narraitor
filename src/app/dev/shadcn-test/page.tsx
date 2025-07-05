@@ -1,11 +1,13 @@
 'use client'
 
+import { Settings, BarChart, Trash, Clipboard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 
 export default function ShadcnTestPage() {
+
   return (
     <div className="container mx-auto p-8 space-y-8">
       <h1 className="text-3xl font-bold mb-8">shadcn/ui Integration Test</h1>
@@ -32,7 +34,7 @@ export default function ShadcnTestPage() {
               <Button size="sm">Small</Button>
               <Button size="default">Default</Button>
               <Button size="lg">Large</Button>
-              <Button size="icon">⚙️</Button>
+              <Button size="icon"><Settings className="w-4 h-4" /></Button>
             </div>
           </div>
 
@@ -42,10 +44,12 @@ export default function ShadcnTestPage() {
               <Button>Normal</Button>
               <Button disabled>Disabled</Button>
               <Button variant="outline">
-                📊 With Icon
+                <BarChart className="w-4 h-4 mr-2" />
+                With Icon
               </Button>
               <Button variant="destructive">
-                🗑️ Delete
+                <Trash className="w-4 h-4 mr-2" />
+                Delete
               </Button>
             </div>
           </div>
@@ -56,7 +60,7 @@ export default function ShadcnTestPage() {
         <h2 className="text-2xl font-semibold">Input Component Showcase</h2>
         <div className="bg-blue-50 p-4 rounded-lg mb-4">
           <p className="text-sm text-blue-800 font-medium mb-2">
-            📋 Tab Navigation Test Instructions:
+            <Clipboard className="w-4 h-4 inline mr-1" />Tab Navigation Test Instructions:
           </p>
           <ul className="text-sm text-blue-700 space-y-1">
             <li>• Press Tab key to navigate forward between inputs</li>
