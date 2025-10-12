@@ -11,15 +11,18 @@ jest.mock('@/lib/inventory/categorizeInventoryItemClient');
 
 describe('itemAcquisitionProcessor', () => {
   const mockAddItem = jest.fn();
+  const mockGetState = jest.fn();
   const mockCategorize = categorizeInventoryItemClient as jest.MockedFunction<
     typeof categorizeInventoryItemClient
   >;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (useInventoryStore as unknown as jest.Mock).mockReturnValue({
+    mockGetState.mockReturnValue({
       addItem: mockAddItem,
     });
+    (useInventoryStore as unknown as jest.Mock).mockReturnValue({});
+    (useInventoryStore as unknown as { getState: jest.Mock }).getState = mockGetState;
   });
 
   describe('processAcquiredItems', () => {
@@ -44,10 +47,10 @@ describe('itemAcquisitionProcessor', () => {
         'session-456'
       );
 
-      expect(mockCategorize).toHaveBeenCalledWith(
-        'Healing Potion',
-        'A red vial that restores health'
-      );
+      expect(mockCategorize).toHaveBeenCalledWith({
+        name: 'Healing Potion',
+        description: 'A red vial that restores health',
+      });
       expect(mockAddItem).toHaveBeenCalledWith('character-123', {
         name: 'Healing Potion',
         description: 'A red vial that restores health',
