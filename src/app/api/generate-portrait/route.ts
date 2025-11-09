@@ -5,7 +5,6 @@ import Logger from '@/lib/utils/logger';
 import { Character } from '@/types/character.types';
 import { World } from '@/types/world.types';
 import { truncate, getTimestamp } from '@/lib/utils';
-import { generateImageWithGemini } from '@/lib/ai/geminiImageGenerator';
 
 const logger = new Logger('API');
 
@@ -143,48 +142,21 @@ export async function POST(request: NextRequest) {
 
     logger.debug('generate-portrait API', 'Generating portrait with prompt:', truncate(prompt, 100));
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    
-    if (!apiKey || apiKey === 'MOCK_API_KEY') {
-      // Return a mock portrait for development
-      const mockPortrait = {
-        type: 'ai-generated' as const,
-        url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(character?.name || 'unknown')}`,
-        generatedAt: getTimestamp(),
-        prompt: prompt
-      };
-      
-      logger.debug('generate-portrait API', 'Using mock portrait for development');
-      return NextResponse.json({ 
-        portrait: mockPortrait,
-        image: mockPortrait.url // For backward compatibility
-      });
-    }
-    
-    // Call Google's Gemini API for image generation
-    const generatedImage = await generateImageWithGemini(prompt, apiKey);
+    // Generate fallback URL
+    const fallbackUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(character?.name || 'portrait')}`;
 
-    if (!generatedImage) {
-      logger.warn('generate-portrait API', 'Image generation failed, using fallback');
+    // Use shared image generation utility
+    const { processGeminiImageGeneration } = await import('@/utils/apiHelpers');
+    const result = await processGeminiImageGeneration(
+      prompt,
+      fallbackUrl,
+      'PortraitAPI'
+    );
 
-      // Return mock portrait as fallback
-      const fallbackPortrait = {
-        type: 'ai-generated' as const,
-        url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(character?.name || 'fallback')}`,
-        generatedAt: getTimestamp(),
-        prompt: prompt
-      };
-
-      return NextResponse.json({
-        portrait: fallbackPortrait,
-        image: fallbackPortrait.url // For backward compatibility
-      });
-    }
-
-    // Return the generated portrait
+    // Return the generated or fallback portrait
     const portraitData = {
       type: 'ai-generated' as const,
-      url: generatedImage.url,
+      url: result.imageUrl,
       generatedAt: getTimestamp(),
       prompt: prompt
     };
@@ -193,7 +165,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       portrait: portraitData,
-      image: generatedImage.url // For backward compatibility
+      image: result.imageUrl // For backward compatibility
     });
 
   } catch (error) {

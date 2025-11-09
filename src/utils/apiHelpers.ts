@@ -386,3 +386,71 @@ export async function processGeminiTextRequest(
     );
   }
 }
+
+/**
+ * Result of image generation attempt
+ */
+export interface ImageGenerationResult {
+  imageUrl: string;
+  aiGenerated: boolean;
+  placeholder: boolean;
+}
+
+/**
+ * Process Gemini image generation with fallback handling
+ * Consolidates common logic from all image generation API routes
+ *
+ * @param imagePrompt - The prompt to send to Gemini for image generation
+ * @param fallbackImageUrl - URL to use if generation fails or API key is missing
+ * @param loggerContext - Context string for logging (e.g., 'generate-portrait')
+ * @returns Image generation result with URL and metadata
+ */
+export async function processGeminiImageGeneration(
+  imagePrompt: string,
+  fallbackImageUrl: string,
+  loggerContext: string
+): Promise<ImageGenerationResult> {
+  // Lazy import to avoid circular dependencies
+  const { generateImageWithGemini } = await import('../lib/ai/geminiImageGenerator');
+  const Logger = (await import('../lib/utils/logger')).default;
+
+  const logger = new Logger(loggerContext);
+
+  let imageUrl = '';
+  let aiGenerated = false;
+  let placeholder = true;
+
+  // Check if we have Gemini API key for image generation
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (apiKey && apiKey !== 'MOCK_API_KEY') {
+    try {
+      logger.debug(loggerContext, 'Attempting Gemini image generation');
+
+      const generatedImage = await generateImageWithGemini(imagePrompt, apiKey);
+
+      if (generatedImage) {
+        imageUrl = generatedImage.url;
+        aiGenerated = true;
+        placeholder = false;
+        logger.debug(loggerContext, 'Gemini image generated successfully');
+      } else {
+        logger.warn(loggerContext, 'Image generation failed, using fallback');
+        imageUrl = fallbackImageUrl;
+      }
+
+    } catch (imageGenError) {
+      logger.error(loggerContext, 'Gemini image generation failed, using fallback:', imageGenError);
+      imageUrl = fallbackImageUrl;
+    }
+  } else {
+    logger.debug(loggerContext, 'No Gemini API key configured, using fallback');
+    imageUrl = fallbackImageUrl;
+  }
+
+  return {
+    imageUrl,
+    aiGenerated,
+    placeholder
+  };
+}

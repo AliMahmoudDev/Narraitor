@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createDefaultGeminiClient } from '@/lib/ai/defaultGeminiClient';
 import type { World } from '@/types/world.types';
 import Logger from '@/lib/utils/logger';
-import { generateImageWithGemini } from '@/lib/ai/geminiImageGenerator';
 import { getGenreStyleGuidance, getGenreFallbackImage } from '@/lib/utils/genrePromptGuide';
 
 const logger = new Logger('WorldImageAPI');
@@ -92,20 +91,8 @@ export async function POST(request: NextRequest) {
         logger.debug('generate-world-image', 'Generated image description:', imageDescription);
       }
 
-      // Try to generate real AI image using Gemini's image generation model
-      let imageUrl = '';
-      let aiGenerated = false;
-      let placeholder = true;
-
-      // Check if we have Gemini API key for image generation
-      const apiKey = process.env.GEMINI_API_KEY;
-      
-      if (apiKey && apiKey !== 'MOCK_API_KEY') {
-        try {
-          logger.debug('generate-world-image', 'Attempting Gemini image generation with model: gemini-2.0-flash-preview-image-generation');
-          
-          // Use the same approach as the portrait generation API
-          const imagePromptForGemini = `Create a detailed landscape image representing the world "${body.world.name}". ${imageDescription}
+      // Use the same approach as the portrait generation API
+      const imagePromptForGemini = `Create a detailed landscape image representing the world "${body.world.name}". ${imageDescription}
 
 Requirements:
 - Epic cinematic landscape
@@ -116,27 +103,15 @@ Requirements:
 - No text, logos, or watermarks
 - Landscape orientation suitable for world imagery`;
 
-          const generatedImage = await generateImageWithGemini(imagePromptForGemini, apiKey);
+      // Use shared image generation utility
+      const { processGeminiImageGeneration } = await import('@/utils/apiHelpers');
+      const result = await processGeminiImageGeneration(
+        imagePromptForGemini,
+        generateFallbackImage(body.world),
+        'WorldImageAPI'
+      );
 
-          if (generatedImage) {
-            imageUrl = generatedImage.url;
-            aiGenerated = true;
-            placeholder = false;
-
-            logger.debug('generate-world-image', 'Gemini image generated successfully');
-          } else {
-            logger.warn('generate-world-image', 'Image generation failed, using fallback');
-            imageUrl = generateFallbackImage(body.world);
-          }
-
-        } catch (imageGenError) {
-          logger.error('generate-world-image', 'Gemini image generation failed, using fallback:', imageGenError);
-          imageUrl = generateFallbackImage(body.world);
-        }
-      } else {
-        logger.debug('generate-world-image', 'No Gemini API key configured, using fallback');
-        imageUrl = generateFallbackImage(body.world);
-      }
+      const { imageUrl, aiGenerated, placeholder } = result;
       
       return NextResponse.json({ 
         imageUrl,
