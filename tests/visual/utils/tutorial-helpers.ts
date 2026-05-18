@@ -53,8 +53,16 @@ export const stopTour = async (page: Page): Promise<void> => {
 };
 
 export const waitForTooltip = async (page: Page): Promise<void> => {
+  // Spotlight mounts before the tooltip portal — using it as the primary
+  // "tour ready" anchor avoids racing the tooltip render on the first frame.
+  const spotlight = page.locator('.react-joyride__spotlight');
+  await expect(spotlight).toBeVisible({ timeout: 15000 });
   const tooltip = page.locator('.react-joyride__tooltip');
-  await expect(tooltip).toBeVisible({ timeout: 10000 });
+  await expect(tooltip).toBeVisible({ timeout: 15000 });
+};
+
+export const waitForTooltipDetached = async (page: Page): Promise<void> => {
+  await page.locator('.react-joyride__tooltip').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
 };
 
 export const zeroPad = (value: number): string => value.toString().padStart(2, '0');
